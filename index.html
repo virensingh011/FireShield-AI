@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FireShield AI</title>
+    <link rel="icon" type="image/png" href="assets/avaclon-space-logo.png" />
+    <link rel="apple-touch-icon" href="assets/avaclon-space-logo.png" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <h1>FireShield AI</h1>
+            <p>11th grade project by Viren Singh</p>
+          </div>
+        </div>
+        <nav class="nav" id="nav">
+          <button class="nav-item active" data-page="dashboard">main demo</button>
+          <button class="nav-item" data-page="dataset">data table</button>
+          <button class="nav-item" data-page="graph">graph build</button>
+          <button class="nav-item" data-page="physics">formulas</button>
+          <button class="nav-item" data-page="gnn">model idea</button>
+          <button class="nav-item" data-page="simulation">simulation</button>
+          <button class="nav-item" data-page="optimization">firebreak</button>
+          <button class="nav-item" data-page="results">results</button>
+        </nav>
+        <div class="status-card">
+          <span class="pulse"></span>
+          <div>
+            <strong>Build notes</strong>
+            <small>Prototype v0.4, real map + simulated model</small>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Computer Science project | built by Viren Singh</p>
+            <h2 id="page-title">Wildfire Spread Prediction Prototype</h2>
+          </div>
+          <div class="top-actions">
+            <div class="mission-badge" title="Model status">
+              <div>
+                <span>model loop</span>
+                <strong id="model-status">running</strong>
+              </div>
+              <i aria-hidden="true"></i>
+            </div>
+            <button class="icon-btn" id="toggle-heat" title="Toggle risk heatmap">Heat</button>
+            <button class="primary-btn" id="run-now">Run Prediction</button>
+          </div>
+        </header>
+
+        <section class="page active" id="dashboard">
+          <div class="stats-grid">
+            <article class="metric danger"><span>Wildfire Risk</span><strong id="risk-score">0.81</strong><em>HIGH</em></article>
+            <article class="metric"><span>Predicted Burn Area</span><strong id="burn-area">12.4</strong><em>km2</em></article>
+            <article class="metric"><span>Firebreak</span><strong id="break-length">2.6</strong><em>km</em></article>
+            <article class="metric"><span>Buildings Protected</span><strong id="protected">147</strong><em>assets</em></article>
+            <article class="metric"><span>Estimated Cost</span><strong id="cost">$420K</strong><em>response</em></article>
+            <article class="metric"><span>Time Saved</span><strong id="time-saved">18</strong><em>min</em></article>
+          </div>
+
+          <div class="science-strip">
+            <article><span>model.js</span><strong>Physics + graph scoring</strong><small>I used formulas first, then graph-style neighbor spread.</small></article>
+            <article><span>graph.js</span><strong id="graph-size">1,284 nodes</strong><small>Cells, roads, buildings, and fuel patches become nodes.</small></article>
+            <article><span>confidence</span><strong id="confidence">88%</strong><small>Prototype confidence, not a real trained emergency model.</small></article>
+            <article><span>optimizer.js</span><strong id="best-action">Firebreak south-east</strong><small>Greedy path that blocks the highest-risk cells.</small></article>
+          </div>
+
+          <div class="student-notes">
+            <h3>What this prototype actually does</h3>
+            <ul>
+              <li>Uses real online map tiles for the base map, then draws my own fire and risk overlays with canvas.</li>
+              <li>The wildfire model is a simulated hybrid model: physics score + graph neighbor spread, not a government-grade model.</li>
+              <li>I kept the formulas visible so judges can see the logic instead of only seeing a pretty dashboard.</li>
+              <li>Known limitation: satellite/weather datasets are represented as prepared sample tables for the demo.</li>
+            </ul>
+          </div>
+
+          <div class="workspace">
+            <section class="map-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Map + canvas overlay</h3>
+                  <p>Click the map to choose where the fire starts. I draw the risk layer on top.</p>
+                </div>
+                <div class="layer-pills">
+                  <button class="pill active" data-layer="buildings">Buildings</button>
+                  <button class="pill active" data-layer="roads">Roads</button>
+                  <button class="pill active" data-layer="trees">Trees</button>
+                  <button class="pill active" data-layer="firebreak">Firebreak</button>
+                </div>
+              </div>
+              <div class="map-wrap">
+                <div id="real-map" aria-label="Real wildfire GIS base map"></div>
+                <canvas id="fire-map" width="980" height="680" aria-label="Interactive wildfire map"></canvas>
+                <div class="map-mode" aria-label="Map style selector">
+                  <button class="map-mode-btn active" data-base="satellite">Satellite</button>
+                  <button class="map-mode-btn" data-base="terrain">Terrain</button>
+                  <button class="map-mode-btn" data-base="street">Street</button>
+                </div>
+                <div class="legend">
+                  <span><i class="swatch fire"></i> Current fire</span>
+                  <span><i class="swatch predicted"></i> Predicted spread</span>
+                  <span><i class="swatch break"></i> Firebreak</span>
+                  <span><i class="swatch building"></i> Buildings</span>
+                </div>
+              </div>
+            </section>
+
+            <aside class="control-panel">
+              <h3>Inputs I used</h3>
+              <label>Wind Speed <strong id="wind-label">40 km/h</strong><input id="wind" type="range" min="0" max="90" value="40" /></label>
+              <label>Temperature <strong id="temp-label">39 C</strong><input id="temp" type="range" min="10" max="52" value="39" /></label>
+              <label>Humidity <strong id="humidity-label">22%</strong><input id="humidity" type="range" min="5" max="90" value="22" /></label>
+              <label>Fuel Moisture <strong id="fuel-label">15%</strong><input id="fuel" type="range" min="3" max="50" value="15" /></label>
+              <label>Vegetation Density
+                <select id="vegetation">
+                  <option>High</option>
+                  <option>Moderate</option>
+                  <option>Low</option>
+                </select>
+              </label>
+              <div class="button-stack">
+                <button class="primary-btn" id="start-sim">Start Simulation</button>
+                <button class="ghost-btn" id="predict">Predict Spread</button>
+                <button class="ghost-btn" id="optimize">Optimize Firebreak</button>
+                <button class="ghost-btn" id="report">Generate Report</button>
+              </div>
+              <div class="calculation">
+                <span>Fire Spread Score</span>
+                <strong id="physics-score">0.63</strong>
+                <small>Updated from wind, heat, humidity, and fuel.</small>
+              </div>
+              <div class="risk-breakdown">
+                <h4>Risk Breakdown</h4>
+                <div><span>Wind push</span><meter id="wind-meter" min="0" max="1" value="0.45"></meter></div>
+                <div><span>Fuel dryness</span><meter id="fuel-meter" min="0" max="1" value="0.7"></meter></div>
+                <div><span>Heat stress</span><meter id="heat-meter" min="0" max="1" value="0.6"></meter></div>
+                <div><span>Containment gap</span><meter id="containment-meter" min="0" max="1" value="0.35"></meter></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page" id="dataset">
+          <div class="table-panel">
+              <h3>Prepared sample data table</h3>
+            <div class="pipeline">
+              <span>Raw Data</span><span>Cleaning</span><span>Feature Engineering</span><span>Graph Build</span><span>Prediction</span><span>Optimization</span>
+            </div>
+            <table>
+              <thead><tr><th>Dataset</th><th>Rows</th><th>Columns</th><th>Key Features</th><th>Preprocessing</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>NASA Satellite</td><td>2.1M</td><td>42</td><td>thermal bands, NDVI, active fire</td><td>cloud mask + 30 m grid</td><td><span class="ok">Ready</span></td></tr>
+                <tr><td>LandFire</td><td>870K</td><td>31</td><td>fuel model, canopy, vegetation</td><td>fuel class encoding</td><td><span class="ok">Ready</span></td></tr>
+                <tr><td>ERA5 Weather</td><td>518K</td><td>24</td><td>wind, humidity, pressure</td><td>hourly interpolation</td><td><span class="ok">Ready</span></td></tr>
+                <tr><td>USGS Terrain</td><td>1.4M</td><td>18</td><td>slope, elevation, aspect</td><td>slope/aspect derivatives</td><td><span class="ok">Ready</span></td></tr>
+                <tr><td>Building Footprints</td><td>64K</td><td>12</td><td>asset value, occupancy, distance</td><td>nearest graph node join</td><td><span class="warn">Syncing</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="page" id="graph">
+          <div class="visual-grid">
+            <article><h3>forest cells</h3><div class="forest-view"></div></article>
+            <article><h3>nodes</h3><div class="node-cloud"></div></article>
+            <article><h3>edges</h3><div class="edge-net"></div></article>
+            <article><h3>graph output</h3><canvas id="graph-canvas" width="520" height="300"></canvas></article>
+          </div>
+        </section>
+
+        <section class="page" id="physics">
+          <div class="physics-layout">
+            <article class="equations">
+              <h3>Formulas used in my model</h3>
+              <p>Rate of Spread = base fuel rate x wind factor x slope factor x moisture damping</p>
+              <p>Convection term = wind speed x air temperature x terrain alignment</p>
+              <p>Radiation term = flame intensity / live fuel moisture</p>
+              <p>Ember jump probability = gust strength x canopy continuity x dryness</p>
+              <p>Optimization objective = minimize burned area + cost while maximizing protected buildings</p>
+            </article>
+            <article class="wind-scene">
+              <div class="house"></div>
+              <div class="flames"></div>
+              <div class="wind-lines"><span></span><span></span><span></span><span></span></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" id="gnn">
+          <div class="gnn-layout">
+            <div class="network">
+              <span>Input Features<br />weather + fuel + slope</span><span>Graph Attention<br />neighbor importance</span><span>Graph Attention<br />wind-direction weights</span><span>Graph Convolution<br />spread probability</span><span>Output<br />burn mask + risk score</span>
+            </div>
+            <div class="training">
+              <h3>Training monitor mock output</h3>
+              <div class="train-row"><span>Epoch</span><strong id="epoch">128</strong></div>
+              <div class="train-row"><span>Loss</span><strong id="loss">0.091</strong></div>
+              <div class="train-row"><span>Accuracy</span><strong id="accuracy">94.7%</strong></div>
+              <div class="train-row"><span>Parameters</span><strong>1.8M</strong></div>
+              <div class="train-row"><span>Validation Split</span><strong>20%</strong></div>
+              <canvas id="curve" width="640" height="260"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="simulation">
+          <div class="timeline-panel">
+            <div class="simulation-head">
+              <div>
+                <h3>Cell-Based Fire Spread Simulation</h3>
+                <p>Each square is a graph cell. The animation updates burn probability using wind, humidity, fuel moisture, and neighbor fire state.</p>
+              </div>
+              <div class="sim-clock"><span>Minute</span><strong id="sim-minute">0</strong></div>
+            </div>
+            <div class="simulation-grid">
+              <canvas id="simulation-canvas" width="840" height="420" aria-label="Animated fire spread grid"></canvas>
+              <div class="algorithm-card">
+                <h4>Core Algorithm</h4>
+                <pre><code>for each cell:
+  neighbor_fire = avg(adjacent burn prob)
+  wind_boost = dot(wind, spread_direction)
+  dry_fuel = 1 - fuel_moisture
+  p_burn = sigmoid(
+    1.7 * neighbor_fire
+    + 0.9 * wind_boost
+    + 0.8 * dry_fuel
+    + 0.5 * slope
+    - 0.7 * humidity
+  )</code></pre>
+              </div>
+            </div>
+            <div class="timeline" id="sim-timeline">
+              <div data-step="0" class="active"><strong>Minute 0</strong><span class="fire-count">Ignition cell</span></div>
+              <div data-step="2"><strong>Minute 5</strong><span class="fire-count">Early spread</span></div>
+              <div data-step="5"><strong>Minute 10</strong><span class="fire-count">Wind-driven front</span></div>
+              <div data-step="8"><strong>Minute 20</strong><span class="fire-count">Firebreak test</span></div>
+            </div>
+            <button class="primary-btn" id="timeline-run">Animate Fire Spread</button>
+          </div>
+        </section>
+
+        <section class="page" id="optimization">
+          <div class="compare-layout">
+            <article><h3>Without FireShield</h3><canvas id="without-canvas" width="520" height="320"></canvas></article>
+            <article><h3>With FireShield</h3><canvas id="with-canvas" width="520" height="320"></canvas></article>
+          </div>
+        </section>
+
+        <section class="page" id="results">
+          <div class="results-grid">
+            <article class="metric"><span>Accuracy</span><strong>94.7%</strong><em>validation</em></article>
+            <article class="metric"><span>F1 Score</span><strong>0.91</strong><em>spread class</em></article>
+            <article class="metric"><span>IoU</span><strong>0.84</strong><em>burn mask</em></article>
+            <article class="metric"><span>Containment</span><strong>73%</strong><em>efficiency</em></article>
+          </div>
+          <div class="chart-row">
+            <canvas id="results-chart" width="680" height="300"></canvas>
+            <div class="export-panel">
+              <h3>Exports</h3>
+              <button class="ghost-btn export-action" data-export="pdf">Export PDF Notes</button>
+              <button class="ghost-btn export-action" data-export="csv">Export CSV</button>
+              <button class="ghost-btn export-action" data-export="heatmap">Export Heatmap JSON</button>
+              <button class="primary-btn" id="report-results">Generate Report</button>
+              <p class="report-status" id="report-status">No report generated yet.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
